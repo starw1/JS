@@ -15,9 +15,8 @@ console.log('#6. JavaScript homework example file')
  */
 
 class CalorieCalculator {
-  constructor() {
-    this.products = new Map();
-  }
+  products = new Map();
+
   addProduct(productName, calories) {
     this.products.set(productName, calories);
   }
@@ -62,9 +61,7 @@ console.log(calorieCalculator.getProductCalories('Apple'));
  */
 
 class UniqueUsernames {
-  constructor() {
-    this.users = new Set();
-  }
+  users = new Set();
 
   addUser(username) {
     this.users.add(username);
@@ -78,6 +75,8 @@ class UniqueUsernames {
     return this.users.size;
   }
 }
+
+
 
 const uniqueUsernames = new UniqueUsernames();
 

@@ -1,100 +1,231 @@
-console.log('#9. JavaScript homework example file')
 
-/*
- * #1
- *
- * Задача: Відстежування кліку на кнопку та виведення повідомлення
- * Мета: Розробити функцію, яка призначає обробник події кліку на кнопку з певним ID і виводить у консоль заздалегідь визначене повідомлення при кожному кліку на кнопку.
- *
- * Вимоги:
- * 1. Функція має приймати два параметри:
- *    - buttonId (рядок) - ID кнопки, на яку потрібно встановити обробник події.
- *    - message (рядок) - повідомлення, яке буде виводитись у консоль при кліку на кнопку.
- * 2. Функція має знайти кнопку за допомогою buttonId і призначити їй обробник події кліку.
- * 3. При кліку на кнопку у консоль має виводитись задане message.
- * 4. Функція має бути експортована для подальшого використання і тестування.
- *
- */
+const CONFIG = {
+    interval: 3000,
+    swipeThreshold: 50,
+    loop: true,
+    autoplay: true,
+};
 
-function handleButtonClick(buttonId, message) {
-   const button = document.getElementById(buttonId);
 
-  if (!button) {
-    return;
-  }
+function clamp(value, min, max) {
+    return Math.min(Math.max(value, min), max);
+}
 
-  button.addEventListener('click', () => {
-    console.log(message);
-  });
+function normalizeIndex(index, total) {
+    return ((index % total) + total) % total;
 }
 
 
-handleButtonClick('myButton', 'Button clicked!');
-
-/*
- * #2
- *
- * Задача: Розробка функції відстеження позиції курсору миші
- * Мета: Створити функцію trackMousePosition, яка встановлює обробник події для відстеження руху миші по документу та виводить в консоль координати курсору миші (X та Y).
- *
- * Вимоги до реалізації:
- * 1. Функціональність: Функція має відслідковувати рух миші по документу. При кожному русі миші функція має виводити в консоль координати clientX та clientY, які представляють позицію курсору відносно вікна переглядача.
- * 2. Реєстрація обробника події: Функція має використовувати document.addEventListener для реєстрації обробника події mousemove.
- * 3. Вивід даних: При спрацьовуванні події mousemove, функція має виводити рядок у форматі `"Mouse X: [X], Mouse Y: [Y]"`, де `[X]` та `[Y]` - це відповідні координати курсору миші.
- *
- */
-
-function trackMousePosition() {
-  document.addEventListener('mousemove', (event) => {
-    console.log(`Mouse X: ${event.clientX}, Mouse Y: ${event.clientY}`);
-  });
+function createState(config, total) {
+    return {
+        currentIndex: 0,
+        isPlaying: config.autoplay,
+        total,
+    };
 }
 
-console.log(trackMousePosition())
+function updateSlideIndex(state, rawIndex, config) {
+    const currentIndex = config.loop
+        ? normalizeIndex(rawIndex, state.total)
+        : clamp(rawIndex, 0, state.total - 1);
 
-/*
- * #3
- *
- * Задача: Реалізація делегування подій для відстеження кліків на елементах списку
- * Мета: Створити функцію setupEventDelegation, яка дозволить встановити обробник подій на весь список, замість окремих елементів `<li>`. Функція повинна відстежувати кліки на елементах <li> у межах заданого списку і логувати текст "Item clicked: [Текст Елемента]", де "[Текст Елемента]" - це текст клікнутого елемента `<li>`, в консоль.
- *
- * Вимоги до реалізації:
- * 1. Вибір елемента списку: Функція повинна приймати селектор CSS як аргумент, що вказує на елемент списку `<ul>` або `<ol>`, до якого буде застосовано делегування подій.
- * 2. Встановлення обробника подій: Використовуючи метод addEventListener, функція має додати обробник для події `click` на весь список. Обробник повинен спрацьовувати при кліку на будь-який з елементів `<li>` у цьому списку.
- * 3. Логування кліків: Коли елемент <li> клікнуто, функція має вивести у консоль повідомлення у форматі "Item clicked: [Текст Елемента]", де "[Текст Елемента]" має бути текстом клікнутого елемента <li>. Текст елемента має бути обрізаним trim(), щоб видалити зайві пробіли на початку та в кінці.
- *
- */
+    return { ...state, currentIndex };
+}
 
-// function createTestList() {
-//   document.body.innerHTML = `
-//     <ul id="testList">
-//       <li>Item 1</li>
-//       <li>Item 2</li>
-//       <li>Item 3</li>
-//     </ul>
-//     `
-// }
-// createTestList()
+function updatePlayingState(state, isPlaying) {
+    return { ...state, isPlaying };
+}
 
-function setupEventDelegation(selector) {
-  const list = document.querySelector(selector);
 
-  if (!list) {
-    return;
-  }
+function createDots(container, count) {
+    container.innerHTML = '';
 
-  list.addEventListener('click', (event) => {
-    const item = event.target.closest('li');
+    return Array.from({ length: count }, (_, index) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'slider__dot';
+        dot.dataset.slideIndex = String(index);
+        dot.setAttribute('role', 'tab');
+        dot.setAttribute('aria-label', `Перейти до слайду ${index + 1}`);
+        container.append(dot);
 
-    if (!item || !list.contains(item)) {
-      return;
+        return dot;
+    });
+}
+
+function getElements(root) {
+    const slides = Array.from(root.querySelectorAll('.slider__slide'));
+    const dotsContainer = root.querySelector('.slider__dots');
+
+    return {
+        viewport: root.querySelector('.slider__viewport'),
+        track: root.querySelector('.slider__track'),
+        slides,
+        prevBtn: root.querySelector('[data-action="prev"]'),
+        nextBtn: root.querySelector('[data-action="next"]'),
+        toggleBtn: root.querySelector('[data-action="toggle"]'),
+        counter: root.querySelector('[data-counter]'),
+        dots: createDots(dotsContainer, slides.length),
+    };
+}
+
+function render(elements, state) {
+    elements.track.style.transform = `translateX(-${state.currentIndex * 100}%)`;
+
+    elements.slides.forEach((slide, index) => {
+        const isActive = index === state.currentIndex;
+        slide.setAttribute('aria-hidden', String(!isActive));
+    });
+
+    elements.dots.forEach((dot, index) => {
+        const isActive = index === state.currentIndex;
+        dot.classList.toggle('isActive', isActive);
+        dot.setAttribute('aria-selected', String(isActive));
+        dot.setAttribute('aria-current', isActive ? 'true' : 'false');
+    });
+
+    elements.toggleBtn.textContent = state.isPlaying ? 'Пауза' : 'Відновити';
+    elements.toggleBtn.setAttribute('aria-pressed', String(!state.isPlaying));
+    elements.toggleBtn.classList.toggle('isPaused', !state.isPlaying);
+
+    if (elements.counter) {
+        elements.counter.textContent = `${state.currentIndex + 1} / ${state.total}`;
+    }
+}
+
+
+function initSlider(root, config, onChange) {
+    const elements = getElements(root);
+    let state = createState(config, elements.slides.length);
+    let timerId = null;
+
+    function commit(newState) {
+        state = newState;
+        render(elements, state);
+        if (onChange) onChange(state);
     }
 
-    console.log(`Item clicked: ${item.textContent.trim()}`);
-  });
+    function stopAutoplay() {
+        if (timerId !== null) {
+            clearInterval(timerId);
+            timerId = null;
+        }
+    }
+
+    function startAutoplay() {
+        stopAutoplay();
+        if (!state.isPlaying || state.total <= 1) return;
+
+        timerId = setInterval(() => {
+            commit(updateSlideIndex(state, state.currentIndex + 1, config));
+        }, config.interval);
+    }
+
+    function goTo(index) {
+        commit(updateSlideIndex(state, index, config));
+        startAutoplay();
+    }
+
+    function next() {
+        goTo(state.currentIndex + 1);
+    }
+
+    function prev() {
+        goTo(state.currentIndex - 1);
+    }
+
+    function toggle() {
+        commit(updatePlayingState(state, !state.isPlaying));
+        startAutoplay();
+    }
+
+  
+    elements.prevBtn.addEventListener('click', prev);
+    elements.nextBtn.addEventListener('click', next);
+    elements.toggleBtn.addEventListener('click', toggle);
+
+    elements.dots.forEach((dot, index) => {
+        dot.addEventListener('click', () => {
+            goTo(index);
+        });
+    });
+
+    root.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            next();
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            prev();
+        }
+    });
+
+   
+    let startX = 0;
+    let deltaX = 0;
+    let isDragging = false;
+
+    elements.viewport.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+        e.preventDefault();
+        isDragging = true;
+        startX = e.clientX;
+        deltaX = 0;
+
+        elements.viewport.setPointerCapture(e.pointerId);
+        elements.track.classList.add('isDragging');
+    });
+
+    elements.viewport.addEventListener('pointermove', (e) => {
+        if (!isDragging || !elements.viewport.hasPointerCapture(e.pointerId)) return;
+
+        deltaX = e.clientX - startX;
+        const basePercent = -state.currentIndex * 100;
+        elements.track.style.transform = `translateX(calc(${basePercent}% + ${deltaX}px))`;
+    });
+
+    function finishDrag(e) {
+        if (!isDragging) return;
+        isDragging = false;
+
+        if (elements.viewport.hasPointerCapture(e.pointerId)) {
+            elements.viewport.releasePointerCapture(e.pointerId);
+        }
+
+        elements.track.classList.remove('isDragging');
+
+        if (Math.abs(deltaX) >= config.swipeThreshold) {
+            if (deltaX < 0) {
+                next();
+            } else {
+                prev();
+            }
+        } else {
+            render(elements, state);
+        }
+
+        deltaX = 0;
+    }
+
+    elements.viewport.addEventListener('pointerup', finishDrag);
+    elements.viewport.addEventListener('pointercancel', finishDrag);
+
+    commit(state);
+    startAutoplay();
+
+    return {
+        next,
+        prev,
+        goTo,
+        toggle,
+        getState: function () {
+            return { ...state };
+        },
+    };
 }
 
-setupEventDelegation('#testList')
-
-// Експорт функції для використання та тестування
-export { handleButtonClick, trackMousePosition, setupEventDelegation }
+const mainSlider = initSlider(
+    document.querySelector('#mainSlider'),
+    CONFIG
+);

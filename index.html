@@ -1,11 +1,80 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slider</title>
+    <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <script async type="module" src="./main.js"></script>
+    <main class="page">
+        <div
+            class="slider"
+            id="mainSlider"
+            tabindex="0"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Слайды"
+        >
+            <div class="slider__header">
+                <h1>Слайдер</h1>
+                <span class="slider__counter" data-counter>1 / 4</span>
+            </div>
+
+            <div class="slider__stage">
+                <div class="slider__viewport">
+                    <div class="slider__track">
+                        <article class="slider__slide slide--1">
+                            <span class="slider__badge">Слайд 01</span>
+                            <h2>Чистый JavaScript</h2>
+                            <p>Слайдер создан на чистом JS</p>
+                        </article>
+                        <article class="slider__slide slide--2">
+                            <span class="slider__badge">Слайд 02</span>
+                            <h2>Pointer Events</h2>
+                            <p>Поддержка как телефонов так и ПК.</p>
+                        </article>
+                        <article class="slider__slide slide--3">
+                            <span class="slider__badge">Слайд 03</span>
+                            <h2>Автоперемотка</h2>
+                            <p>Автоматическая смена слайдов, также подключено управление с помощью переключателей</p>
+                        </article>
+                        <article class="slider__slide slide--4">
+                            <span class="slider__badge">Слайд 04</span>
+                            <h2>Доступность</h2>
+                            <p>Поддержка клавиатурных стрелок.</p>
+                        </article>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    class="slider__arrow slider__arrow--prev"
+                    data-action="prev"
+                    aria-label="Предыдущий слайд"
+                >‹</button>
+
+                <button
+                    type="button"
+                    class="slider__arrow slider__arrow--next"
+                    data-action="next"
+                    aria-label="Следующий слайд"
+                >›</button>
+            </div>
+
+            <div class="slider__footer">
+                <div class="slider__dots" role="tablist" aria-label="Индикаторы слайдов"></div>
+
+                <button
+                    type="button"
+                    class="slider__toggleBtn"
+                    data-action="toggle"
+                    aria-pressed="false"
+                >Пауза</button>
+            </div>
+        </div>
+    </main>
+
+    <script src="./main.js"></script>
 </body>
 </html>

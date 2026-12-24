@@ -230,6 +230,8 @@ const mainSlider = initSlider(
     CONFIG
 );
 
+
+ //Class
 class Slider {
     static defaults = {
         interval: 3000,
